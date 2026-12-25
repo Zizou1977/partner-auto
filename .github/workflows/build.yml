@@ -28,8 +28,29 @@ jobs:
           pip install --upgrade pip
           pip install buildozer cython==0.29.36
 
-      - name: Build APK
+      - name: Fix SDK build-tools and build APK
         run: |
+          # Lancer buildozer une premiere fois pour telecharger cmdline-tools
+          yes | buildozer android update || true
+          
+          # Remplacer 38.0.0rc2 par 34.0.0 dans sdkmanager
+          SDK_BIN="$HOME/.buildozer/android/platform/android-sdk/tools/bin"
+          if [ -f "$SDK_BIN/sdkmanager" ]; then
+            mv "$SDK_BIN/sdkmanager" "$SDK_BIN/sdkmanager.real"
+            cat << 'EOF' > "$SDK_BIN/sdkmanager"
+          #!/bin/bash
+          ARGS=()
+          for arg in "$@"; do
+            ARGS+=("${arg/build-tools;38.0.0rc2/build-tools;34.0.0}")
+          done
+          exec "$HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager.real" "${ARGS[@]}"
+          EOF
+            chmod +x "$SDK_BIN/sdkmanager"
+            yes | "$SDK_BIN/sdkmanager" --sdk_root="$HOME/.buildozer/android/platform/android-sdk" "build-tools;34.0.0" "platforms;android-33"
+            yes | "$SDK_BIN/sdkmanager" --sdk_root="$HOME/.buildozer/android/platform/android-sdk" --licenses
+          fi
+
+          # Compiler APK
           yes | buildozer -v android debug
 
       - name: Upload APK
