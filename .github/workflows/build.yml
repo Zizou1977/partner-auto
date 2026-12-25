@@ -18,19 +18,25 @@ jobs:
         with:
           python-version: '3.10'
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Install system dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential git zip unzip python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
 
       - name: Install Buildozer and Cython
         run: |
-          pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          pip install -q --upgrade pip
+          pip install -q buildozer cython==0.29.36
 
       - name: Fix SDK build-tools and build APK
         run: |
-          yes | buildozer android update || true
+          yes | buildozer android update > /dev/null 2>&1 || true
           SDK_BIN="$HOME/.buildozer/android/platform/android-sdk/tools/bin"
           if [ -f "$SDK_BIN/sdkmanager" ]; then
             mv "$SDK_BIN/sdkmanager" "$SDK_BIN/sdkmanager.real"
@@ -43,10 +49,10 @@ jobs:
           exec "$HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager.real" "${ARGS[@]}"
           EOF
             chmod +x "$SDK_BIN/sdkmanager"
-            yes | "$SDK_BIN/sdkmanager" --sdk_root="$HOME/.buildozer/android/platform/android-sdk" "build-tools;34.0.0" "platforms;android-33"
-            yes | "$SDK_BIN/sdkmanager" --sdk_root="$HOME/.buildozer/android/platform/android-sdk" --licenses
+            yes | "$SDK_BIN/sdkmanager" --sdk_root="$HOME/.buildozer/android/platform/android-sdk" "build-tools;34.0.0" "platforms;android-33" > /dev/null
+            yes | "$SDK_BIN/sdkmanager" --sdk_root="$HOME/.buildozer/android/platform/android-sdk" --licenses > /dev/null
           fi
-          yes | buildozer android debug
+          yes | buildozer android debug || (tail -n 60 .buildozer/android/platform/build-*/dists/*/build/outputs/logs/* 2>/dev/null; exit 1)
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
