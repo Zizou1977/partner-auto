@@ -10,16 +10,16 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Recuperer le code
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Compiler APK avec Buildozer officiel
+      - name: Build with Buildozer
         uses: kivy/buildozer-action@v1
         with:
           workdir: .
           buildozer_version: stable
 
-      - name: Sauvegarder le fichier APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: partner-auto-apk
